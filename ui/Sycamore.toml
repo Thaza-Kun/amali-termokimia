@@ -1,0 +1,10 @@
+[build]
+mode = "spa"
+public-url = "/amali-termokimia/"
+assets = [
+    { from = "public", to = "." },
+]
+
+[tools]
+# build.rs renders public/index.html; put it back after cargo-sycamore's SPA shell.
+prepublish-hooks = ['cp public/index.html "$SYCAMORE_STAGING_DIR/public/index.html"']

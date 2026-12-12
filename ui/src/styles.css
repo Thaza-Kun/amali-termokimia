@@ -1,0 +1,739 @@
+@layer reset, base, components;
+
+@layer reset {
+  :where(html, body) {
+    margin: 0;
+    block-size: 100%;
+  }
+
+  :where(button) {
+    border: 0;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: only light;
+    --ink: oklch(29% 0.055 275deg);
+    --surface: oklch(97% 0 0deg);
+    --text: light-dark(var(--ink), oklch(90% 0.02 250deg));
+    --bar: light-dark(var(--ink), oklch(21% 0.04 275deg));
+    --bar-text: light-dark(oklch(98% 0 0deg), oklch(95% 0.02 250deg));
+    --accent: oklch(63% 0.17 32deg);
+    --muted: light-dark(oklch(90% 0.01 250deg), oklch(28% 0.03 275deg));
+    --muted-text: light-dark(var(--ink), oklch(88% 0.02 250deg));
+    --threshold: oklch(68% 0.02 250deg);
+    --focus: oklch(85% 0.14 85deg);
+    --small: clamp(0.8rem, 0.76rem + 0.2cqi, 0.9rem);
+    --title: clamp(1rem, 0.93rem + 0.35cqi, 1.2rem);
+    --gap: clamp(0.5rem, 0.35rem + 0.75cqi, 1rem);
+  }
+
+  body {
+    font-family: system-ui, sans-serif;
+    color: var(--text);
+    background: var(--surface);
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  @scope (.shell) {
+    :scope {
+      container: shell / inline-size;
+      display: block grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      block-size: 100dvh;
+    }
+
+    .topbar,
+    .bottom {
+      z-index: 1;
+      background: var(--bar);
+      color: var(--bar-text);
+      padding-inline: var(--gap);
+    }
+
+    .topbar {
+      display: block flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 0.5rem;
+
+      h1 {
+        margin: 0;
+        font-size: var(--title);
+      }
+    }
+
+    .main {
+      min-block-size: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      display: block flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--gap);
+      padding: var(--gap);
+    }
+
+    .values,
+    .readouts {
+      display: block flex;
+      justify-content: center;
+      gap: clamp(1rem, 0.5rem + 2.5cqi, 2rem);
+      text-align: center;
+    }
+
+    .value {
+      display: block flex;
+      flex-direction: column;
+    }
+
+    .label {
+      font-size: var(--small);
+      opacity: 0.7;
+    }
+
+    .apparatus {
+      inline-size: 60%;
+      max-inline-size: 100dvw;
+      max-block-size: 60dvh;
+      block-size: auto;
+
+      @container shell (width <= 30rem) {
+        inline-size: 100%;
+        max-block-size: 100dvh;
+      }
+    }
+
+    .glass,
+    .stem {
+      fill: none;
+      stroke: var(--threshold);
+      stroke-width: 3;
+    }
+
+    .rim {
+      stroke: var(--bar-text);
+      stroke-width: 3;
+    }
+
+    .liquid {
+      fill: oklch(70% 0.1 230deg / 0.55);
+    }
+
+    .bulb {
+      fill: var(--muted);
+      stroke: var(--threshold);
+      stroke-width: 2;
+    }
+
+    .mercury {
+      fill: var(--accent);
+    }
+
+    .stirrer line,
+    .stirrer circle {
+      fill: none;
+      stroke: var(--threshold);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .bottom {
+      display: block flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-block: 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .actions,
+    .primary {
+      display: block flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      min-block-size: 44px;
+      padding-inline: 0.75rem;
+      border-radius: 0.5rem;
+      font: inherit;
+
+      &:disabled {
+        opacity: 0.5;
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+    }
+
+    .actions button {
+      flex: 1;
+      background: var(--muted);
+      color: var(--muted-text);
+    }
+
+    .primary button {
+      flex: 1;
+      background: var(--accent);
+      color: var(--bar-text);
+      font-weight: 700;
+    }
+  }
+
+  @scope (.ls-stage) {
+    :scope {
+      container: stage / inline-size;
+      display: block grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: var(--gap);
+      flex: 1;
+      min-block-size: 0;
+      inline-size: 100%;
+    }
+
+    .ls-zones {
+      position: relative;
+      inline-size: min(100%, 32rem);
+      aspect-ratio: 200 / 190;
+      margin: auto;
+    }
+
+    .apparatus {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      max-inline-size: none;
+      max-block-size: none;
+
+      .part {
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      .part.is-placed {
+        opacity: 1;
+      }
+    }
+
+    .ls-dropzone {
+      position: absolute;
+      box-sizing: border-box;
+      display: grid;
+      align-content: end;
+      justify-items: center;
+      padding: 0;
+      border: 2px dashed var(--threshold);
+      border-radius: 0.75rem;
+      transition:
+        border-color 120ms,
+        background-color 120ms,
+        box-shadow 120ms;
+
+      &.is-dragOver {
+        border-color: var(--accent);
+        background: oklch(from var(--accent) l c h / 0.12);
+        box-shadow: 0 0 1.5rem oklch(from var(--accent) l c h / 0.35);
+      }
+    }
+
+    .ls-dropzone-label {
+      margin-block-end: 0.35rem;
+      padding-inline: 0.4rem;
+      border-radius: 0.25rem;
+      background: var(--surface);
+      color: var(--muted-text);
+      font-size: var(--small);
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    [data-zone-id="Calorimeter"] {
+      inset-block-start: 56%;
+      inset-inline-start: 27%;
+      inline-size: 46%;
+      block-size: 32%;
+    }
+
+    [data-zone-id="Thermometer"] {
+      inset-block-start: 4%;
+      inset-inline-start: 44%;
+      inline-size: 12%;
+      block-size: 50%;
+    }
+
+    [data-zone-id="Stirrer"] {
+      inset-block-start: 4%;
+      inset-inline-start: 58%;
+      inline-size: 12%;
+      block-size: 50%;
+    }
+
+    .ls-hand {
+      margin-block-start: auto;
+      padding-block-end: 0.25rem;
+    }
+
+    .ls-cards {
+      display: block flex;
+      align-items: flex-end;
+      justify-content: safe center;
+      gap: 0.75rem;
+      padding-inline: 0.25rem;
+    }
+
+    .ls-card {
+      position: relative;
+      box-sizing: border-box;
+      flex: 0 0 auto;
+      display: block grid;
+      align-content: center;
+      justify-items: center;
+      gap: 0.35rem;
+      inline-size: clamp(5.5rem, 28cqi, 8.5rem);
+      min-block-size: 6rem;
+      padding: 0.75rem;
+      border: 1px solid var(--threshold);
+      border-radius: 0.75rem;
+      background: var(--muted);
+      color: var(--muted-text);
+      box-shadow: 0 0.25rem 0.75rem oklch(0% 0 0 / 0.15);
+      text-align: center;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+
+      &:hover {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px oklch(from var(--accent) l c h / 0.3);
+      }
+
+      &:active {
+        cursor: grabbing;
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+
+        .ls-card-name,
+        .ls-card-description {
+          visibility: hidden;
+        }
+
+        .ls-card-image {
+          position: absolute;
+          inset-block-start: 50%;
+          inset-inline-start: 50%;
+          inline-size: var(--drag-inline);
+          block-size: var(--drag-block);
+          max-block-size: none;
+          object-fit: fill;
+          translate: -50% -50%;
+        }
+      }
+
+      &.is-disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+    }
+
+    /* Dragged size mirrors each part's size in the 200x190 backdrop. */
+    .ls-card[data-card-id="Calorimeter"] {
+      --drag-inline: min(46cqi, 14.72rem);
+      --drag-block: min(43cqi, 13.76rem);
+    }
+
+    .ls-card[data-card-id="Thermometer"] {
+      --drag-inline: min(6cqi, 1.92rem);
+      --drag-block: min(60cqi, 19.2rem);
+    }
+
+    .ls-card[data-card-id="Stirrer"] {
+      --drag-inline: min(8cqi, 2.56rem);
+      --drag-block: min(56cqi, 17.92rem);
+    }
+
+    .ls-card-image {
+      inline-size: 100%;
+      block-size: 3rem;
+      object-fit: contain;
+    }
+
+    .ls-card-name {
+      margin: 0;
+      font-size: var(--title);
+    }
+
+    .ls-card-description {
+      margin: 0;
+      font-size: var(--small);
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+
+  dialog:is(.variables-dialog, .variable-dialog, .results-dialog, .stop-dialog, .analysis-dialog) {
+    border: 0;
+    border-radius: 0.75rem;
+    padding: var(--gap);
+    background: var(--surface);
+    color: var(--text);
+    max-inline-size: min(24rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+
+    &:modal {
+      overscroll-behavior: contain;
+    }
+
+    &::backdrop {
+      background: oklch(0% 0 0 / 0.5);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    h1 {
+      margin-block: 0 var(--gap);
+      font-size: var(--title);
+    }
+
+    .variable-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .variable-list button {
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding-inline: 0.75rem;
+      border-radius: 0.5rem;
+      font: inherit;
+      text-align: start;
+      background: var(--muted);
+      color: var(--muted-text);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      column-gap: 0.5rem;
+    }
+
+    button {
+      min-block-size: 44px;
+      padding-inline: 0.75rem;
+      border-radius: 0.5rem;
+      font: inherit;
+      background: var(--accent);
+      color: var(--bar-text);
+    }
+
+    & button:focus-visible,
+    & input:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    & button:disabled,
+    & input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .picker {
+      display: block grid;
+      gap: var(--gap);
+    }
+
+    .reaction-options {
+      display: block grid;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      legend {
+        padding: 0;
+        font-weight: 700;
+      }
+    }
+
+    .choice {
+      display: block flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 44px;
+      font-size: max(1rem, 1em);
+
+      label {
+        flex: 1;
+        display: block grid;
+      }
+
+      .equation {
+        font-size: var(--small);
+        opacity: 0.7;
+      }
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      inline-size: 100%;
+      min-block-size: 44px;
+    }
+
+    input[type="number"] {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--threshold);
+      border-radius: 0.5rem;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .variable-tool {
+      position: relative;
+      inline-size: 100%;
+
+      .ruler-svg {
+        inline-size: 100%;
+        block-size: auto;
+      }
+
+      .ruler-input {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .ruler-track {
+        fill: var(--bar);
+        stroke: var(--threshold);
+      }
+
+      .ruler-ticks {
+        fill: none;
+        stroke: var(--threshold);
+        stroke-width: 1.5;
+      }
+
+      .ruler-label,
+      .ruler-value {
+        fill: var(--text);
+        font-size: 10px;
+      }
+
+      .ruler-value {
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .ruler-marker {
+        stroke: var(--accent);
+        stroke-width: 3;
+      }
+
+      .ruler-arrow {
+        fill: var(--accent);
+      }
+    }
+
+    .stepper {
+      display: block grid;
+      grid-template-columns: 2.5rem 1fr 2.5rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .value-input {
+      position: relative;
+
+      input {
+        inline-size: 100%;
+        padding-inline-end: 2rem;
+      }
+
+      .unit {
+        position: absolute;
+        inset-inline-end: 0.75rem;
+        inset-block-start: 50%;
+        translate: 0 -50%;
+        color: var(--muted-text);
+        pointer-events: none;
+      }
+    }
+
+    .modal-header {
+      display: block flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gap);
+
+      h2 {
+        margin: 0;
+        font-size: var(--title);
+      }
+    }
+
+    .role-toggle {
+      display: inline flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--muted);
+      color: var(--muted-text);
+
+      .switch {
+        inline-size: 2rem;
+        block-size: 1rem;
+        border-radius: 999px;
+        background: var(--threshold);
+      }
+
+      &[aria-pressed="true"] .switch {
+        background: var(--accent);
+      }
+    }
+
+    .btn-row {
+      display: block grid;
+
+      .primary {
+        inline-size: 100%;
+        font-weight: 700;
+      }
+    }
+
+
+    .select {
+      inline-size: 100%;
+      font-weight: 700;
+    }
+  }
+
+  .stop-dialog {
+    .delta {
+      text-align: center;
+      font-size: var(--small);
+    }
+
+    .warning {
+      color: var(--accent);
+      text-align: center;
+    }
+  }
+
+  .results-dialog {
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      inline-size: 100%;
+      font-size: var(--small);
+    }
+
+    th,
+    td {
+      padding-block: 0.25rem;
+      padding-inline: 0.5rem;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: start;
+    }
+
+    thead th {
+      border-block-end: 1px solid var(--threshold);
+    }
+
+    .dialog-actions {
+      display: block flex;
+      gap: 0.5rem;
+      margin-block-start: var(--gap);
+
+      button {
+        flex: 1;
+      }
+
+      form {
+        display: block flex;
+        flex: 1;
+
+        button {
+          inline-size: 100%;
+        }
+      }
+    }
+  }
+
+  .analysis-dialog {
+    .analysis-body {
+      display: block grid;
+      gap: 0.25rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .equation {
+      margin: 0;
+      font-size: var(--small);
+      opacity: 0.7;
+    }
+
+    .analysis-graph {
+      inline-size: 100%;
+      block-size: auto;
+      margin-block: 0.5rem;
+      overflow: visible;
+    }
+
+    .axis {
+      stroke: var(--threshold);
+      stroke-width: 1.5;
+    }
+
+    .curve {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+    }
+
+    .axis-label {
+      fill: var(--text);
+      font-size: 10px;
+    }
+
+    form {
+      margin-block-start: var(--gap);
+    }
+  }
+}
