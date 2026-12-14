@@ -2,8 +2,8 @@ use sycamore::prelude::*;
 
 use crate::animations::mercury_y;
 
-#[component]
-pub fn Calorimeter() -> View {
+#[component(inline_props)]
+pub fn Calorimeter(filled: ReadSignal<bool>) -> View {
     view! {
         g(class="calorimeter") {
             path(
@@ -12,7 +12,7 @@ pub fn Calorimeter() -> View {
             )
             line(class="rim", x1="54", y1="78", x2="146", y2="78")
             path(
-                class="liquid",
+                class=move || if filled.get() { "liquid" } else { "liquid is-empty" },
                 d="M62 104 L62 145 Q62 156 74 156 L126 156 Q138 156 138 145 L138 104 Z",
             )
         }

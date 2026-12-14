@@ -95,8 +95,13 @@ impl Frame {
                     self.stop_requested.set(true);
                 }
             }
-            self.temp_c
-                .set(self.sim.borrow().state().temp.get::<degree_celsius>() as f32);
+            self.temp_c.set(
+                self.sim
+                    .borrow()
+                    .state()
+                    .temperature
+                    .get::<degree_celsius>() as f32,
+            );
             self.tick.set(self.tick.get_untracked() + 1);
         }
     }
@@ -156,50 +161,86 @@ pub fn show_dialog(dialog_ref: NodeRef) {
 }
 
 pub fn sim_from_params(params: &Params) -> ThermochemSim {
-    use engine::thermochem::{ArrheniusPrefactor, ThermochemParams};
-    use uom::si::amount_of_substance::mole;
-    use uom::si::f64::{
-        AmountOfSubstance, HeatCapacity, MolarConcentration, MolarEnergy, ThermalConductance,
-        ThermodynamicTemperature, Volume,
+    use engine::composition::{
+        Container, Controls, Medium, Reaction as CompositionReaction, ReactionId, Solution,
+        Species, assemble,
     };
-    use uom::si::heat_capacity::joule_per_kelvin;
-    use uom::si::molar_concentration::mole_per_liter;
-    use uom::si::molar_energy::joule_per_mole;
-    use uom::si::thermal_conductance::watt_per_kelvin;
-    use uom::si::volume::{cubic_meter, liter};
+    use uom::si::f64::ThermodynamicTemperature;
 
     use crate::experiment::model::DURATION_S;
 
     let params = params.clone().sanitized();
     let preset = params.preset();
-    let scale = params.concentration_scale as f64;
-    // Water is the solvent in the dissolution cases, so only the solute
-    // concentration follows the control; in the other cases both reagents scale.
-    let solute_only = preset.conc_b_mol_per_l > preset.conc_a_mol_per_l * 10.0;
-    let conc_a = preset.conc_a_mol_per_l * scale;
-    let conc_b = if solute_only {
-        preset.conc_b_mol_per_l
-    } else {
-        preset.conc_b_mol_per_l * scale
+    let temperature = ThermodynamicTemperature::new::<degree_celsius>(params.initial_temp_c as f64);
+    let (medium, concentrations, id, reactant_a, reactant_b) = match params.reaction {
+        0 => (
+            Medium::Water,
+            [
+                (Species::Water, preset.initial_concentration_b),
+                (Species::SodiumHydroxide, preset.initial_concentration_a),
+            ],
+            ReactionId::SodiumHydroxideDissolution,
+            Species::SodiumHydroxide,
+            Species::Water,
+        ),
+        1 => (
+            Medium::Water,
+            [
+                (Species::Water, preset.initial_concentration_b),
+                (Species::AmmoniumChloride, preset.initial_concentration_a),
+            ],
+            ReactionId::AmmoniumChlorideDissolution,
+            Species::AmmoniumChloride,
+            Species::Water,
+        ),
+        2 => (
+            Medium::Aqueous,
+            [
+                (Species::HydrochloricAcid, preset.initial_concentration_a),
+                (Species::SodiumHydroxide, preset.initial_concentration_b),
+            ],
+            ReactionId::HydrochloricAcidSodiumHydroxide,
+            Species::HydrochloricAcid,
+            Species::SodiumHydroxide,
+        ),
+        3 => (
+            Medium::Aqueous,
+            [
+                (Species::SodiumBicarbonate, preset.initial_concentration_a),
+                (Species::HydrochloricAcid, preset.initial_concentration_b),
+            ],
+            ReactionId::SodiumBicarbonateHydrochloricAcid,
+            Species::SodiumBicarbonate,
+            Species::HydrochloricAcid,
+        ),
+        _ => unreachable!("preset index is sanitized"),
     };
-
-    let prefactor: ArrheniusPrefactor = Volume::new::<cubic_meter>(preset.arrhenius_prefactor)
-        / (AmountOfSubstance::new::<mole>(1.0) * Time::new::<second>(1.0));
-
-    ThermochemSim::new(ThermochemParams {
-        enthalpy_change: MolarEnergy::new::<joule_per_mole>(preset.enthalpy_j_per_mol),
-        arrhenius_prefactor: prefactor,
-        temperature_exponent: 1.0,
-        activation_energy: MolarEnergy::new::<joule_per_mole>(preset.activation_energy_j_per_mol),
-        thermal_mass: HeatCapacity::new::<joule_per_kelvin>(preset.thermal_mass_j_per_k),
-        heat_transfer: ThermalConductance::new::<watt_per_kelvin>(preset.heat_transfer_w_per_k),
-        ambient_temp: ThermodynamicTemperature::new::<degree_celsius>(params.initial_temp_c as f64),
-        volume: Volume::new::<liter>(preset.volume_l),
-        initial_conc_a: MolarConcentration::new::<mole_per_liter>(conc_a),
-        initial_conc_b: MolarConcentration::new::<mole_per_liter>(conc_b),
-        initial_temp: ThermodynamicTemperature::new::<degree_celsius>(params.initial_temp_c as f64),
+    let solution = Solution {
+        medium,
+        volume: preset.volume,
+        concentrations,
+        heat_capacity: preset.heat_capacity,
+    };
+    let reaction = CompositionReaction {
+        id,
+        reactant_a,
+        reactant_b,
+        molar_enthalpy_of_reaction: preset.molar_enthalpy_of_reaction,
+        molar_activation_energy: preset.molar_activation_energy,
+    };
+    let controls = Controls {
+        initial_temperature: temperature,
+        surroundings_temperature: temperature,
         duration: Time::new::<second>(DURATION_S),
-    })
+    };
+    let setup = assemble(
+        &Container::polystyrene(),
+        &solution.scaled(params.concentration_scale as f64),
+        &reaction,
+        &controls,
+    )
+    .expect("static presets compose");
+    ThermochemSim::new(setup).expect("static presets compose")
 }
 
 fn read_stopwatch(dev: &Rc<RefCell<DeviceStopwatch>>) -> f32 {
@@ -226,10 +267,10 @@ fn advance(
     while *accumulator >= FIXED_DT && steps < 15 {
         sim.step(Time::new::<second>(FIXED_DT as f64));
         let state = sim.state();
-        stopwatch.borrow_mut().probe(state.t);
-        thermometer.borrow_mut().probe(state.temp);
-        let t = state.t.get::<second>() as f32;
-        let temp = state.temp.get::<degree_celsius>() as f32;
+        stopwatch.borrow_mut().probe(state.elapsed);
+        thermometer.borrow_mut().probe(state.temperature);
+        let t = state.elapsed.get::<second>() as f32;
+        let temp = state.temperature.get::<degree_celsius>() as f32;
         let (extreme_c, _) = extreme.get();
         let better = if exothermic {
             temp > extreme_c
@@ -289,8 +330,8 @@ mod tests {
         while !sim.is_done() {
             sim.step(Time::new::<second>(FIXED_DT as f64));
             let state = sim.state();
-            let temp = state.temp.get::<degree_celsius>() as f32;
-            let t = state.t.get::<second>() as f32;
+            let temp = state.temperature.get::<degree_celsius>() as f32;
+            let t = state.elapsed.get::<second>() as f32;
             if (exothermic && temp > best) || (!exothermic && temp < best) {
                 best = temp;
                 best_t = t;

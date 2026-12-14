@@ -137,7 +137,7 @@ pub fn Experiment(
                 }
             }
             svg(class="apparatus", viewBox="0 0 200 190", "role"="img", aria-label="Calorimeter") {
-                Calorimeter {}
+                Calorimeter(filled=create_memo(|| true))
                 Thermometer(temp_c=temp_c)
                 Stirrer {}
             }

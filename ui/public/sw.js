@@ -1,5 +1,5 @@
 // Source: ui/templates/sw.js -> public/sw.js (rendered by ui/build.rs).
-const CACHE_NAME = 'amali-termokimia-v0.1.0';
+const CACHE_NAME = 'amali-termokimia-v0.1.1';
 const BASE_PATH = '/amali-termokimia';
 const STATIC_ASSETS = [
     BASE_PATH + '/',
