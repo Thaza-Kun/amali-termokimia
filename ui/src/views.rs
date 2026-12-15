@@ -1,1 +1,3 @@
-pub(crate) mod results;
+pub mod results;
+
+pub use results::ResultsView;
