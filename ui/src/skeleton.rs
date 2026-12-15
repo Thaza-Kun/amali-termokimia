@@ -42,6 +42,10 @@ impl Equipment {
         Equipment::Stirrer,
     ];
 
+    fn from_card_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|e| e.zone_id() == id)
+    }
+
     pub fn zone_id(self) -> &'static str {
         match self {
             Equipment::Calorimeter => "Calorimeter",
@@ -242,6 +246,23 @@ fn add_to_hand(
     true
 }
 
+fn add_equipment_to_hand(
+    equipment: Equipment,
+    cards: Signal<Vec<Card<Piece>>>,
+    placed: Signal<Vec<Equipment>>,
+) -> bool {
+    let in_hand = cards.with(|cards| {
+        cards
+            .iter()
+            .any(|card| card.user_data == Piece::Equipment(equipment))
+    });
+    if in_hand || placed.with(|placed| placed.contains(&equipment)) {
+        return false;
+    }
+    cards.update(|cards| cards.push(equipment.card()));
+    true
+}
+
 fn add_to_calorimeter(
     element: Element,
     cards: Signal<Vec<Card<Piece>>>,
@@ -369,6 +390,7 @@ pub fn SetupPage(
             poured.set(false);
         }
     });
+    let equipments = create_signal(Equipment::ALL.to_vec());
     let elements = create_signal(Element::ALL.to_vec());
     let zones = create_signal(
         Equipment::ALL
@@ -498,6 +520,8 @@ pub fn SetupPage(
             } else {
                 let _ = add_to_hand(element, cards, calorimeter);
             }
+        } else if let Some(equipment) = Equipment::from_card_id(&id) {
+            let _ = add_equipment_to_hand(equipment, cards, placed);
         }
     };
     view! {
@@ -547,7 +571,38 @@ pub fn SetupPage(
                             ) { "Close" }
                         }
                         p(class="shop-hint") {
-                            "Click for details. Drag into your hand, then drag onto the calorimeter."
+                            "Drag into your hand, then onto the bench or calorimeter."
+                        }
+                        div(class="shop-grid") {
+                            Indexed(list=equipments, view=move |equipment| {
+                                view! {
+                                    button(
+                                        r#type="button",
+                                        class="shop-card",
+                                        draggable="true",
+                                        aria-pressed=move || {
+                                            let in_hand = cards.with(|cards| {
+                                                cards.iter().any(|card| card.user_data == Piece::Equipment(equipment))
+                                            });
+                                            let is_placed = placed.with(|placed| placed.contains(&equipment));
+                                            if in_hand || is_placed { "true" } else { "false" }
+                                        },
+                                        on:dragstart=move |ev: web_sys::DragEvent| {
+                                            if let Some(transfer) = ev.data_transfer() {
+                                                let _ = transfer.set_data("text/plain", equipment.zone_id());
+                                                transfer.set_effect_allowed("move");
+                                            }
+                                        },
+                                        on:dragend=move |_| set_hand_over(false),
+                                        on:click=move |_| {
+                                            let _ = add_equipment_to_hand(equipment, cards, placed);
+                                        },
+                                    ) {
+                                        strong { (equipment.label()) }
+                                        span { "Equipment" }
+                                    }
+                                }
+                            })
                         }
                         div(class="shop-grid") {
                             Indexed(list=elements, view=move |element| {
@@ -704,12 +759,7 @@ pub fn Skeleton() -> View {
     let placed = create_signal(Vec::<Equipment>::new());
     let calorimeter = create_signal(Vec::<Element>::new());
     let poured = create_signal(false);
-    let cards = create_signal(
-        Equipment::ALL
-            .iter()
-            .map(|&equipment| equipment.card())
-            .collect::<Vec<_>>(),
-    );
+    let cards = create_signal(Vec::<Card<Piece>>::new());
     view! {
         style { (include_str!("styles.css")) }
         (match phase.get() {
