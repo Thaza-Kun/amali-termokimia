@@ -81,6 +81,10 @@
       align-items: center;
       gap: var(--gap);
       padding: var(--gap);
+
+      &.is-shop-open .ls-hand {
+        background-color: oklch(0% 0 0 / 0.3);
+      }
     }
 
     .values,
@@ -127,10 +131,53 @@
 
     .liquid {
       fill: oklch(70% 0.1 230deg / 0.55);
+      transition: opacity 200ms;
 
       &.is-empty {
         opacity: 0;
       }
+    }
+
+    .pour {
+      pointer-events: none;
+    }
+
+    .pour.is-pouring {
+      animation: pour 900ms ease-out forwards;
+    }
+
+    .cup {
+      fill: oklch(85% 0.02 250deg / 0.35);
+      stroke: var(--bar-text);
+      stroke-width: 2;
+    }
+
+    .pour-stream {
+      stroke: oklch(75% 0.12 230deg / 0.8);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .spoon-handle {
+      stroke: var(--bar-text);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .spoon-bowl {
+      fill: oklch(80% 0.01 250deg / 0.5);
+      stroke: var(--bar-text);
+      stroke-width: 2;
+    }
+
+    .pour-grain {
+      fill: #f5f1e8;
+    }
+
+    @keyframes pour {
+      0% { opacity: 0; transform: translateY(-8px) rotate(-6deg); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(10px) rotate(6deg); }
     }
 
     .bulb {
@@ -149,6 +196,23 @@
       stroke: var(--threshold);
       stroke-width: 3;
       stroke-linecap: round;
+    }
+
+    .stirrer.is-stirring {
+      transform-origin: 126px 0px;
+      animation: stir 250ms ease-in-out 12;
+    }
+
+    .stirrer.is-gone {
+      opacity: 0;
+      transition: opacity 200ms;
+    }
+
+    @keyframes stir {
+      0% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-4px) rotate(-4deg); }
+      75% { transform: translateX(4px) rotate(4deg); }
+      100% { transform: translateX(0) rotate(0deg); }
     }
 
     .bottom {
@@ -215,10 +279,12 @@
 
   @scope (.ls-stage) {
     :scope {
+      --hand-card-block-size: 6.5rem;
+      --hand-row-block-size: 7.75rem;
       container: stage / inline-size;
       display: block grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr) var(--hand-row-block-size);
       gap: var(--gap);
       flex: 1;
       min-block-size: 0;
@@ -304,8 +370,9 @@
     }
 
     .ls-hand {
-      margin-block-start: auto;
-      padding-block-end: 0.25rem;
+      padding-block-end: calc(var(--hand-row-block-size) - var(--hand-card-block-size));
+      border-radius: 0.75rem;
+      transition: background-color 150ms;
 
       &.is-dragOver {
         outline: 2px dashed var(--accent);
@@ -318,6 +385,7 @@
       display: block flex;
       align-items: flex-end;
       justify-content: safe center;
+      block-size: var(--hand-card-block-size);
       gap: 0.75rem;
       padding-inline: 0.25rem;
     }
@@ -331,7 +399,7 @@
       justify-items: center;
       gap: 0.35rem;
       inline-size: clamp(5.5rem, 28cqi, 8.5rem);
-      min-block-size: 6rem;
+      block-size: var(--hand-card-block-size);
       padding: 0.75rem;
       border: 1px solid var(--threshold);
       border-radius: 0.75rem;
@@ -455,7 +523,7 @@
   }
 
   .shop-card {
-    flex: 0 0 6rem;
+    flex: 0 0 6.5rem;
     display: block grid;
     align-content: center;
     gap: 0.15rem;
@@ -469,6 +537,11 @@
       color: var(--bar-text);
     }
 
+    &[aria-expanded="true"] {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     strong {
       font-size: 1.05rem;
     }
@@ -477,6 +550,52 @@
       font-size: var(--small);
       opacity: 0.8;
     }
+  }
+
+  .shop-detail {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: var(--muted);
+    color: var(--muted-text);
+
+    p { margin: 0; font-size: var(--small); }
+    .shop-detail-title { font-size: 1rem; font-weight: 700; }
+    .shop-detail-kind { opacity: 0.8; }
+    button { justify-self: start; }
+  }
+
+  .contents {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    min-block-size: 1.75rem;
+  }
+
+  .content-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-inline: 0.6rem;
+    background: var(--muted);
+    color: var(--muted-text);
+    font-size: var(--small);
+  }
+
+  .content-tool {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    text-transform: uppercase;
+  }
+
+  .setup-message {
+    min-block-size: 1.25em;
+    margin: 0;
+    font-size: var(--small);
+    text-align: center;
+    color: var(--accent);
   }
 
   .shop-result {

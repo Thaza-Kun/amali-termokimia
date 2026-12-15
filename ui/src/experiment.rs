@@ -13,6 +13,7 @@ use engine::device::thermometer::MercuryThermometer;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use sycamore::prelude::*;
+use wasm_bindgen::JsCast;
 use web_sys::window;
 
 #[component(inline_props)]
@@ -27,6 +28,8 @@ pub fn Experiment(
     let tick = create_signal(0u64);
     let temp_c = create_signal(params.get_clone().sanitized().initial_temp_c);
     let stop_dialog = create_node_ref();
+    let stirring = create_signal(false);
+    let stirred = create_signal(false);
 
     let initial = params.get_clone().sanitized();
     let stopwatch_dev = Rc::new(RefCell::new(DeviceStopwatch::new()));
@@ -99,6 +102,8 @@ pub fn Experiment(
             tick.set(tick.get_untracked() + 1);
             paused.set(false);
             running.set(false);
+            stirring.set(false);
+            stirred.set(false);
         }
     };
     let reset_after_stop = Rc::new(reset_after_stop);
@@ -119,6 +124,21 @@ pub fn Experiment(
         }
     };
 
+    let filled = create_memo(move || true);
+    create_effect(move || {
+        if running.get() && !stirred.get_untracked() {
+            stirred.set(true);
+            stirring.set(true);
+            let cb = wasm_bindgen::closure::Closure::once_into_js(move || {
+                stirring.set(false);
+            });
+            web_sys::window()
+                .unwrap()
+                .set_timeout_with_callback_and_timeout_and_arguments_0(cb.as_ref().unchecked_ref(), 3000)
+                .unwrap();
+        }
+    });
+
     view! {
         main(class="main") {
             div(class="values") {
@@ -137,9 +157,15 @@ pub fn Experiment(
                 }
             }
             svg(class="apparatus", viewBox="0 0 200 190", "role"="img", aria-label="Calorimeter") {
-                Calorimeter(filled=create_memo(|| true))
+                Calorimeter(filled=filled)
                 Thermometer(temp_c=temp_c)
-                Stirrer {}
+                g(class=move || {
+                    if stirring.get() { "stirrer is-stirring" }
+                    else if stirred.get() { "stirrer is-gone" }
+                    else { "stirrer" }
+                }) {
+                    Stirrer {}
+                }
             }
             div(class="readouts") {
                 span { (move || params.get_clone().preset().name) }
