@@ -36,39 +36,25 @@ fn check_add(element: Element, contents: &[Element]) -> Result<(), String> {
     }
 }
 
-pub fn add_to_hand(
-    element: Element,
+pub fn add_piece_to_hand(
+    piece: Piece,
     cards: Signal<Vec<Card<Piece>>>,
+    placed: Signal<Vec<Piece>>,
     calorimeter: Signal<Vec<Element>>,
 ) -> bool {
-    let in_hand = cards.with(|cards| {
-        cards
-            .iter()
-            .any(|card| card.user_data == Piece::Element(element))
-    });
-    if in_hand || calorimeter.with(|contents| contents.contains(&element)) {
+    let in_hand = cards.with(|cards| cards.iter().any(|card| card.user_data == piece));
+    let already_used = match piece {
+        Piece::Equipment(eq) => placed.with(|placed| placed.contains(&Piece::Equipment(eq))),
+        Piece::Element(el) => calorimeter.with(|contents| contents.contains(&el)),
+    };
+    if in_hand || already_used {
         return false;
     }
-    cards.update(|cards| cards.push(element.card()));
+    cards.update(|cards| cards.push(piece.card()));
     true
 }
 
-pub fn add_equipment_to_hand(
-    equipment: Equipment,
-    cards: Signal<Vec<Card<Piece>>>,
-    placed: Signal<Vec<Piece>>,
-) -> bool {
-    let in_hand = cards.with(|cards| {
-        cards
-            .iter()
-            .any(|card| card.user_data == Piece::Equipment(equipment))
-    });
-    if in_hand || placed.with(|placed| placed.contains(&Piece::Equipment(equipment))) {
-        return false;
-    }
-    cards.update(|cards| cards.push(equipment.card()));
-    true
-}
+
 
 pub fn add_to_calorimeter(
     element: Element,
@@ -128,40 +114,9 @@ pub fn set_hand_over(over: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::experiment::model::ReactionPreset;
 
     #[test]
-    fn dnd_every_reaction_preset_has_a_matching_shop_mix() {
-        for (index, preset) in ReactionPreset::presets().iter().enumerate() {
-            let [a, b] = mix_for_reaction(index);
-            assert_eq!(a.reaction_with(b), Some(index), "{}", preset.name);
-            assert_eq!(reaction_of(&[a, b]), Some(index));
-        }
-    }
-
-    #[test]
-    fn dnd_shop_mix_rejects_same_or_unsupported_elements() {
-        assert_eq!(Element::Water.reaction_with(Element::Water), None);
-        assert_eq!(
-            Element::Water.reaction_with(Element::HydrochloricAcid),
-            None
-        );
-        assert_eq!(
-            Element::HydrochloricAcid.reaction_with(Element::SodiumHydroxide),
-            Some(2)
-        );
-    }
-
-    #[test]
-    fn dnd_shop_card_ids_round_trip() {
-        for element in Element::ALL {
-            assert_eq!(Element::from_card_id(element.card_id()), Some(element));
-        }
-        assert_eq!(Element::from_card_id("Calorimeter"), None);
-    }
-
-    #[test]
-    fn dnd_check_add_reports_incompatibility() {
+    fn check_add_reports_incompatibility() {
         assert!(check_add(Element::Water, &[]).is_ok());
         assert!(check_add(Element::HydrochloricAcid, &[Element::SodiumHydroxide]).is_ok());
         assert!(

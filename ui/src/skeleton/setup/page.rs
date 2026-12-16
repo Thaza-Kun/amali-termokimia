@@ -2,8 +2,7 @@ use crate::components::header::Header;
 use crate::experiment::{Params, ReactionPreset};
 use crate::skeleton::Piece;
 use crate::skeleton::dnd::{
-    add_equipment_to_hand, add_to_calorimeter, add_to_hand, drop_targets_hand, return_to_hand,
-    set_hand_over,
+    add_piece_to_hand, add_to_calorimeter, drop_targets_hand, return_to_hand, set_hand_over,
 };
 use crate::skeleton::elements::{Element, reaction_of};
 use crate::skeleton::equipment::{Equipment, EquipmentLocation};
@@ -116,14 +115,14 @@ pub fn SetupPage(
             .data_transfer()
             .and_then(|transfer| transfer.get_data("text/plain").ok())
             .unwrap_or_default();
-        if let Some(element) = Element::from_card_id(&id) {
-            if calorimeter.with(|contents| contents.contains(&element)) {
+        let Some(piece) = Piece::from_card_id(&id) else { return; };
+        match piece {
+            Piece::Element(element) if calorimeter.with(|c| c.contains(&element)) => {
                 return_to_hand(element, cards, calorimeter, message);
-            } else {
-                let _ = add_to_hand(element, cards, calorimeter);
             }
-        } else if let Some(equipment) = Equipment::from_card_id(&id) {
-            let _ = add_equipment_to_hand(equipment, cards, placed);
+            _ => {
+                let _ = add_piece_to_hand(piece, cards, placed, calorimeter);
+            }
         }
     };
     view! {

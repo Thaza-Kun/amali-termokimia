@@ -8,6 +8,8 @@ use engine::{
     device::stopwatch::Stopwatch as DeviceStopwatch, device::thermometer::MercuryThermometer,
     thermochem::ThermochemSim,
 };
+use uom::si::f64::Time;
+use uom::si::time::second;
 use sycamore::prelude::*;
 use uom::si::thermodynamic_temperature::degree_celsius;
 use wasm_bindgen::{JsCast, prelude::Closure};

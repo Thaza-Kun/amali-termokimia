@@ -1,5 +1,5 @@
 use crate::skeleton::Piece;
-use crate::skeleton::dnd::{add_equipment_to_hand, add_to_hand, set_hand_over};
+use crate::skeleton::dnd::{add_piece_to_hand, set_hand_over};
 use crate::skeleton::elements::Element;
 use labstage::Card;
 use sycamore::prelude::*;
@@ -12,11 +12,11 @@ pub fn Shop(
     cards: Signal<Vec<Card<Piece>>>,
     placed: Signal<Vec<Piece>>,
     calorimeter: Signal<Vec<Element>>,
-    // equipments: Signal<Vec<Equipment>>,
-    // elements: Signal<Vec<Element>>,
     message: Signal<Option<String>>,
     shop_result: impl Fn() -> String + 'static,
 ) -> View {
+    let catalog = create_signal(Piece::all());
+    let _ = message; // reserved for future feedback
     view! {
         section(class="shop", aria-label="Shop") {
             div(class="shop-head") {
@@ -31,77 +31,49 @@ pub fn Shop(
                 "Drag into your hand, then onto the bench or calorimeter."
             }
             div(class="shop-grid") {
-                Indexed(list=cards, view=move |equipment| {
+                Indexed(list=catalog, view=move |item| {
+                    let piece = item.user_data;
                     view! {
                         button(
                             r#type="button",
                             class="shop-card",
                             draggable="true",
                             aria-pressed=move || {
-                                let in_hand = cards.with(|cards| {
-                                    // TODO: This may cause weird filters
-                                    cards.iter().any(|card| card.user_data == equipment.user_data)
-                                });
-                                let is_placed = placed.with(|placed| placed.contains(&equipment.user_data));
-                                if in_hand || is_placed { "true" } else { "false" }
+                                let in_hand = cards.with(|c| c.iter().any(|c| c.user_data == piece));
+                                let used = match piece {
+                                    Piece::Equipment(eq) => placed.with(|p| p.contains(&Piece::Equipment(eq))),
+                                    Piece::Element(el) => calorimeter.with(|c| c.contains(&el)),
+                                };
+                                if in_hand || used { "true" } else { "false" }
+                            },
+                            aria-expanded=move || match piece {
+                                Piece::Element(el) if expanded.get_clone() == Some(el) => "true",
+                                _ => "false",
                             },
                             on:dragstart=move |ev: DragEvent| {
                                 if let Some(transfer) = ev.data_transfer() {
-                                    let _ = transfer.set_data("text/plain", equipment.user_data.equipment().expect("Piece is not equipment type").zone_id());
+                                    let _ = transfer.set_data("text/plain", piece.card_id());
                                     transfer.set_effect_allowed("move");
                                 }
                             },
                             on:dragend=move |_| set_hand_over(false),
-                            on:click=move |_| {
-                                let _ = add_equipment_to_hand(equipment.user_data.equipment().expect("Piece should be equipment type"), cards, placed);
+                            on:click=move |_| match piece {
+                                Piece::Equipment(_) => { let _ = add_piece_to_hand(piece, cards, placed, calorimeter); }
+                                Piece::Element(el) => {
+                                    if expanded.get_clone() == Some(el) { expanded.set(None); } else { expanded.set(Some(el)); }
+                                }
                             },
                         ) {
-                            strong { (equipment.data.name) }
-                            span { "Equipment" }
+                            strong { (item.data.name.clone()) }
+                            span { (match piece { Piece::Equipment(_) => "Equipment", Piece::Element(_) => "Chemical" }) }
                         }
                     }
                 })
             }
-            // div(class="shop-grid") {
-            //     Indexed(list=cards, view=move |element| {
-            //         view! {
-            //             button(
-            //                 r#type="button",
-            //                 class="shop-card",
-            //                 draggable="true",
-            //                 aria-pressed=move || {
-            //                     let in_hand = cards.with(|cards| {
-            //                         cards.iter().any(|card| {
-            //                             card.user_data == Piece::Element(element)
-            //                         })
-            //                     });
-            //                     let in_cal = calorimeter.with(|c| c.contains(&element));
-            //                     if in_hand || in_cal { "true" } else { "false" }
-            //                 },
-            //                 aria-expanded=move || if expanded.get_clone() == Some(element) { "true" } else { "false" },
-            //                 on:dragstart=move |ev: DragEvent| {
-            //                     if let Some(transfer) = ev.data_transfer() {
-            //                         let _ = transfer.set_data("text/plain", element.card_id());
-            //                         transfer.set_effect_allowed("move");
-            //                     }
-            //                 },
-            //                 on:dragend=move |_| set_hand_over(false),
-            //                 on:click=move |_| {
-            //                     if expanded.get_clone() == Some(element) {
-            //                         expanded.set(None);
-            //                     } else {
-            //                         expanded.set(Some(element));
-            //                     }
-            //                 },
-            //             ) {
-            //                 strong { (element.data.name) }
-            //             }
-            //         }
-            //     })
-            // }
             (move || {
                 let Some(element) = expanded.get_clone() else { return view! {}; };
-                let in_hand = cards.with(|cards| cards.iter().any(|c| c.user_data == Piece::Element(element)));
+                let piece = Piece::Element(element);
+                let in_hand = cards.with(|cards| cards.iter().any(|c| c.user_data == piece));
                 let in_cal = calorimeter.with(|c| c.contains(&element));
                 view! {
                     div(class="shop-detail") {
@@ -114,7 +86,7 @@ pub fn Shop(
                             r#type="button",
                             disabled=in_hand || in_cal,
                             on:click=move |_| {
-                                let _ = add_to_hand(element, cards, calorimeter);
+                                let _ = add_piece_to_hand(piece, cards, placed, calorimeter);
                             },
                         ) { (if in_cal { "In calorimeter" } else if in_hand { "In hand" } else { "Add to hand" }) }
                     }
