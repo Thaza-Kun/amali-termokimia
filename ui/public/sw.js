@@ -1,9 +1,11 @@
 // Source: ui/templates/sw.js -> public/sw.js (rendered by ui/build.rs).
-const CACHE_NAME = 'amali-termokimia-v0.1.1';
+const CACHE_NAME = 'amali-termokimia-v0.1.2';
 const BASE_PATH = '/amali-termokimia';
 const STATIC_ASSETS = [
     BASE_PATH + '/',
     BASE_PATH + '/index.html',
+    BASE_PATH + '/ui.js',
+    BASE_PATH + '/ui_bg.wasm',
     BASE_PATH + '/manifest.json',
     BASE_PATH + '/icon.svg',
     BASE_PATH + '/icon-72.png',
@@ -13,7 +15,15 @@ const STATIC_ASSETS = [
     BASE_PATH + '/icon-152.png',
     BASE_PATH + '/icon-192.png',
     BASE_PATH + '/icon-384.png',
-    BASE_PATH + '/icon-512.png'
+    BASE_PATH + '/icon-512.png',
+    BASE_PATH + '/assets/card-calorimeter.svg',
+    BASE_PATH + '/assets/card-stirrer.svg',
+    BASE_PATH + '/assets/calorimeter.svg',
+    BASE_PATH + '/assets/calorimeter-liquid.svg',
+    BASE_PATH + '/assets/thermometer.svg',
+    BASE_PATH + '/assets/stirrer.svg',
+    BASE_PATH + '/assets/pour-cup.svg',
+    BASE_PATH + '/assets/pour-spoon.svg'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,6 @@
+[build]
+mode = "spa"
+public-url = "/"
+assets = [
+    { from = "ui/public", to = "." },
+]

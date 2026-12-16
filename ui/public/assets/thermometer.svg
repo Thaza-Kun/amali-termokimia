@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 32 28 126">
+  <g class="thermometer">
+    <path class="tick" d="M103.5 140 H107 M103.5 125.4 H105.8 M103.5 110.9 H107 M103.5 96.3 H105.8 M103.5 81.7 H107 M103.5 67.1 H105.8 M103.5 52.6 H107 M103.5 38 H105.8" fill="none" stroke="#232946" stroke-width="1.2"/>
+    <text class="tick-label" x="108.5" y="142.2" font-family="system-ui, sans-serif" font-size="6.5" fill="#232946">0</text>
+    <text class="tick-label" x="108.5" y="113.1" font-family="system-ui, sans-serif" font-size="6.5" fill="#232946">20</text>
+    <text class="tick-label" x="108.5" y="83.9" font-family="system-ui, sans-serif" font-size="6.5" fill="#232946">40</text>
+    <text class="tick-label" x="108.5" y="54.8" font-family="system-ui, sans-serif" font-size="6.5" fill="#232946">60</text>
+    <path class="stem" d="M96.5 140 L96.5 42 Q96.5 36 100 36 Q103.5 36 103.5 42 L103.5 140" fill="#ffffff" fill-opacity="0.35" stroke="#8d99ae" stroke-width="2.5"/>
+    <circle class="bulb" cx="100" cy="146" r="7" fill="#ffffff" fill-opacity="0.35" stroke="#8d99ae" stroke-width="2.5"/>
+    <circle class="mercury" cx="100" cy="146" r="4.8" fill="#dd5942"/>
+    <path id="mercury-column" class="mercury" d="M98.4 146 L98.4 99.2 Q100 96.0 101.6 99.2 L101.6 146 Z" fill="#dd5942"/>
+    <path id="meniscus" class="meniscus" d="M98.4 99.2 Q100 96.0 101.6 99.2" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1" stroke-linecap="round"/>
+  </g>
+</svg>

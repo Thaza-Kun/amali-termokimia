@@ -174,7 +174,7 @@ pub fn format_time(seconds: f32) -> String {
 /// Spans 0–70 °C so peaks above the 40 °C control limit still move the mercury.
 pub fn mercury_y(temp_c: f32) -> f32 {
     let clamped = temp_c.clamp(0.0, 70.0);
-    140.0 - clamped / 70.0 * 104.0
+    140.0 - clamped / 70.0 * 102.0
 }
 
 #[cfg(test)]

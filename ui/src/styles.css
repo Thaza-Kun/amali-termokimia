@@ -117,25 +117,41 @@
       }
     }
 
-    .glass,
-    .stem {
-      fill: none;
-      stroke: var(--threshold);
-      stroke-width: 3;
-    }
-
-    .rim {
-      stroke: var(--bar-text);
-      stroke-width: 3;
-    }
-
     .liquid {
-      fill: oklch(70% 0.1 230deg / 0.55);
       transition: opacity 200ms;
 
       &.is-empty {
         opacity: 0;
       }
+    }
+
+    .stem,
+    .bulb {
+      fill: oklch(100% 0 0 / 0.35);
+      stroke: var(--threshold);
+      stroke-width: 2.5;
+    }
+
+    .mercury {
+      fill: var(--accent);
+    }
+
+    .meniscus {
+      fill: none;
+      stroke: oklch(100% 0 0 / 0.65);
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+
+    .tick {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.2;
+    }
+
+    .tick-label {
+      fill: var(--ink);
+      font-size: 6.5px;
     }
 
     .pour {
@@ -146,56 +162,10 @@
       animation: pour 900ms ease-out forwards;
     }
 
-    .cup {
-      fill: oklch(85% 0.02 250deg / 0.35);
-      stroke: var(--bar-text);
-      stroke-width: 2;
-    }
-
-    .pour-stream {
-      stroke: oklch(75% 0.12 230deg / 0.8);
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-
-    .spoon-handle {
-      stroke: var(--bar-text);
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-
-    .spoon-bowl {
-      fill: oklch(80% 0.01 250deg / 0.5);
-      stroke: var(--bar-text);
-      stroke-width: 2;
-    }
-
-    .pour-grain {
-      fill: #f5f1e8;
-    }
-
     @keyframes pour {
       0% { opacity: 0; transform: translateY(-8px) rotate(-6deg); }
       15% { opacity: 1; }
       100% { opacity: 0; transform: translateY(10px) rotate(6deg); }
-    }
-
-    .bulb {
-      fill: var(--muted);
-      stroke: var(--threshold);
-      stroke-width: 2;
-    }
-
-    .mercury {
-      fill: var(--accent);
-    }
-
-    .stirrer line,
-    .stirrer circle {
-      fill: none;
-      stroke: var(--threshold);
-      stroke-width: 3;
-      stroke-linecap: round;
     }
 
     .stirrer.is-stirring {

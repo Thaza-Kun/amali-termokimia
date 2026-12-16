@@ -19,7 +19,7 @@ pub fn Apparatus(
                 Calorimeter(filled=filled)
             }
             g(class=move || part_class(placed, Equipment::Thermometer)) {
-                Thermometer(temp_c=create_signal(28.0))
+                Thermometer(temp_c=create_signal(crate::experiment::model::DEFAULT_TEMP_C))
             }
             g(class=move || part_class(placed, Equipment::Stirrer)) {
                 Stirrer {}
@@ -38,16 +38,11 @@ pub fn Apparatus(
                                     g(class=cls) {
                                         (if element.is_liquid() {
                                             view! {
-                                                path(class="cup", d="M0 0 L4 24 Q6 30 14 30 L26 30 Q34 30 36 24 L40 0 Z")
-                                                line(class="pour-stream", x1="30", y1="30", x2="58", y2="68")
+                                                image(href="assets/pour-cup.svg", x="0", y="0", width="64", height="72")
                                             }
                                         } else {
                                             view! {
-                                                line(class="spoon-handle", x1="34", y1="0", x2="10", y2="24")
-                                                ellipse(class="spoon-bowl", cx="6", cy="28", rx="9", ry="5")
-                                                circle(class="pour-grain", cx="2", cy="62", r="2")
-                                                circle(class="pour-grain", cx="-4", cy="68", r="1.6")
-                                                circle(class="pour-grain", cx="-10", cy="72", r="1.4")
+                                                image(href="assets/pour-spoon.svg", x="-12", y="0", width="48", height="74")
                                             }
                                         })
                                     }
