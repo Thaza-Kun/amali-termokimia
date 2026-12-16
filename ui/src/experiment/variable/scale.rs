@@ -1,6 +1,6 @@
-pub mod view;
 pub mod ruler;
 pub mod stepper;
+pub mod view;
 
 pub use view::Scale;
 

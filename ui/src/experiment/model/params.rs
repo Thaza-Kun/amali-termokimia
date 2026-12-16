@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::experiment::model::{ReactionPreset, MIN_TEMP_C, MAX_TEMP_C, TEMP_STEP_C, MIN_CONC_SCALE, MAX_CONC_SCALE, CONC_STEP};
+use crate::experiment::model::{
+    CONC_STEP, MAX_CONC_SCALE, MAX_TEMP_C, MIN_CONC_SCALE, MIN_TEMP_C, ReactionPreset, TEMP_STEP_C,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Role {

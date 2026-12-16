@@ -115,7 +115,9 @@ pub fn SetupPage(
             .data_transfer()
             .and_then(|transfer| transfer.get_data("text/plain").ok())
             .unwrap_or_default();
-        let Some(piece) = Piece::from_card_id(&id) else { return; };
+        let Some(piece) = Piece::from_card_id(&id) else {
+            return;
+        };
         match piece {
             Piece::Element(element) if calorimeter.with(|c| c.contains(&element)) => {
                 return_to_hand(element, cards, calorimeter, message);

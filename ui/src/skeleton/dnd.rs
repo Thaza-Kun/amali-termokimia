@@ -54,8 +54,6 @@ pub fn add_piece_to_hand(
     true
 }
 
-
-
 pub fn add_to_calorimeter(
     element: Element,
     cards: Signal<Vec<Card<Piece>>>,
